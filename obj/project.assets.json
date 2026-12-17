@@ -14,11 +14,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Miguel Delgadinho\\Documents\\Calculadora RF\\RF Calculator\\RF Calculator.vbproj",
+      "projectUniqueName": "C:\\Users\\Miguel Delgadinho\\Documents\\Calculadora RF\\RF Calculator - Claude\\RF Calculator.vbproj",
       "projectName": "RF Calculator",
-      "projectPath": "C:\\Users\\Miguel Delgadinho\\Documents\\Calculadora RF\\RF Calculator\\RF Calculator.vbproj",
+      "projectPath": "C:\\Users\\Miguel Delgadinho\\Documents\\Calculadora RF\\RF Calculator - Claude\\RF Calculator.vbproj",
       "packagesPath": "C:\\Users\\Miguel Delgadinho\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Miguel Delgadinho\\Documents\\Calculadora RF\\RF Calculator\\obj\\",
+      "outputPath": "C:\\Users\\Miguel Delgadinho\\Documents\\Calculadora RF\\RF Calculator - Claude\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
