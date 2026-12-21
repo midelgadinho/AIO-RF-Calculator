@@ -3,8 +3,142 @@ Imports System.Windows
 
 Public Class Form1
 
+    ' ---------------- Automatic scaling ----------------
+    ' The whole layout (positions, sizes, fonts, grid rows) is scaled by one factor so that it
+    ' always fills the window as much as its proportions allow, centred, without scroll bars.
+
+    Private NotInheritable Class BaseInfo
+        Public Bounds As Rectangle
+        Public Font As Font
+        Public KeepBounds As Boolean   ' position/size handled by Dock or by the tab control
+        Public SizeOnly As Boolean     ' inside a table/flow layout: only the size is scaled
+        Public RowHeight As Integer    ' DataGridView only
+    End Class
+
+    Private Const MinScale As Single = 0.6F
+    Private Const MaxScale As Single = 4.0F
+    Private Const ScaleStep As Single = 0.05F
+
+    Private ReadOnly baseline As New Dictionary(Of Control, BaseInfo)
+    Private ReadOnly fontCache As New Dictionary(Of String, Font)
+    Private baseW As Integer, baseH As Integer
+    Private tabHeight0 As Integer, tabHeader0 As Integer, link0 As Integer
+    Private lastScale As Single = -1.0F
+
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         TabControl1.TabPages.Add(New SnrCascadeTab())
+        FitTabRows()
+        ClientSize = PanelRoot.Size
+
+        baseW = PanelRoot.Width
+        baseH = PanelRoot.Height
+        tabHeight0 = TabControl1.Height
+        tabHeader0 = TabHeaderHeight()
+        link0 = LinkLabel1.Top
+        Record(PanelRoot)
+
+        MinimumSize = New Size(Width - ClientSize.Width + CInt(baseW * MinScale),
+                               Height - ClientSize.Height + CInt(baseH * MinScale))
+        UpdateLayoutScale()
+    End Sub
+
+    ' The tabs wrap onto extra rows when they do not fit in one. Grow the layout by those
+    ' rows so the content of every page keeps its original height.
+    Private Sub FitTabRows()
+        Dim extra = (TabControl1.RowCount - 1) * TabControl1.GetTabRect(0).Height
+        If extra <= 0 Then Return
+        TabControl1.Height += extra
+        LinkLabel1.Top += extra
+        PanelRoot.Height += extra
+    End Sub
+
+    Private Function TabHeaderHeight() As Integer
+        If TabControl1.TabCount = 0 Then Return 0
+        Return TabControl1.RowCount * TabControl1.GetTabRect(0).Height
+    End Function
+
+    ' Remembers the original geometry and font of every control inside the root panel
+    Private Sub Record(parent As Control)
+        For Each c As Control In parent.Controls
+            Dim info As New BaseInfo With {.Bounds = c.Bounds, .Font = c.Font}
+            info.KeepBounds = TypeOf c Is TabPage OrElse c.Dock <> DockStyle.None
+            info.SizeOnly = TypeOf parent Is TableLayoutPanel OrElse TypeOf parent Is FlowLayoutPanel
+            Dim g = TryCast(c, DataGridView)
+            If g IsNot Nothing Then info.RowHeight = g.RowTemplate.Height
+            baseline(c) = info
+            If g Is Nothing Then Record(c)
+        Next
+    End Sub
+
+    Private Shared Function Px(value As Integer, f As Single) As Integer
+        Return CInt(Math.Round(value * f))
+    End Function
+
+    Private Function ScaledFont(source As Font, f As Single) As Font
+        Dim key = source.Name & "|" & source.SizeInPoints & "|" & CInt(source.Style) & "|" & f
+        Dim result As Font = Nothing
+        If Not fontCache.TryGetValue(key, result) Then
+            result = New Font(source.FontFamily, Math.Max(source.SizeInPoints * f, 4.0F), source.Style, GraphicsUnit.Point)
+            fontCache(key) = result
+        End If
+        Return result
+    End Function
+
+    Private Sub UpdateLayoutScale()
+        If baseline.Count = 0 Then Return
+        Dim cw = ClientSize.Width
+        Dim ch = ClientSize.Height
+        If cw <= 0 OrElse ch <= 0 Then Return
+
+        Dim raw = Math.Min(cw / CSng(baseW), ch / CSng(baseH))
+        raw = Math.Max(MinScale, Math.Min(MaxScale, raw))
+        Dim f = CSng(Math.Floor(raw / ScaleStep + 0.0001) * ScaleStep)
+        If f < MinScale Then f = MinScale
+
+        If Math.Abs(f - lastScale) > 0.0001F Then
+            ApplyScale(f)
+            lastScale = f
+        End If
+
+        PanelRoot.Left = (cw - PanelRoot.Width) \ 2
+        PanelRoot.Top = (ch - PanelRoot.Height) \ 2
+    End Sub
+
+    Private Sub ApplyScale(f As Single)
+        PanelRoot.SuspendLayout()
+        For Each pair In baseline
+            Dim c = pair.Key
+            Dim b = pair.Value
+            If Not TypeOf c Is TabPage Then c.Font = ScaledFont(b.Font, f)
+
+            Dim g = TryCast(c, DataGridView)
+            If g IsNot Nothing Then
+                g.DefaultCellStyle.Font = ScaledFont(b.Font, f)
+                g.ColumnHeadersDefaultCellStyle.Font = ScaledFont(b.Font, f)
+                g.RowTemplate.Height = Math.Max(Px(b.RowHeight, f), 8)
+                For Each r As DataGridViewRow In g.Rows
+                    r.Height = g.RowTemplate.Height
+                Next
+            End If
+
+            If b.KeepBounds Then Continue For
+            If b.SizeOnly Then
+                If Not c.AutoSize Then c.Size = New Size(Px(b.Bounds.Width, f), Px(b.Bounds.Height, f))
+            Else
+                c.Bounds = New Rectangle(Px(b.Bounds.X, f), Px(b.Bounds.Y, f), Px(b.Bounds.Width, f), Px(b.Bounds.Height, f))
+            End If
+        Next
+
+        ' Tab headers do not scale exactly with the page area, so compensate for the difference
+        Dim delta = TabHeaderHeight() - Px(tabHeader0, f)
+        TabControl1.Height = Px(tabHeight0, f) + delta
+        LinkLabel1.Top = Px(link0, f) + delta
+        PanelRoot.Size = New Size(Px(baseW, f), Px(baseH, f) + delta)
+        PanelRoot.ResumeLayout(True)
+    End Sub
+
+    Private Sub Form1_Resize(sender As Object, e As EventArgs) Handles MyBase.Resize
+        UpdateLayoutScale()
     End Sub
 
     Private Sub Button1_Click(sender As Object, e As EventArgs) Handles Button1.Click

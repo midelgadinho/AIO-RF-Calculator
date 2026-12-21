@@ -24,6 +24,9 @@ Namespace My
     ' End Sub
 
     Partial Friend Class MyApplication
-
+        Private Sub MyApplication_ApplyApplicationDefaults(sender As Object, e As ApplyApplicationDefaultsEventArgs) Handles Me.ApplyApplicationDefaults
+            ' Render sharply and scale correctly on every monitor / Windows scale setting
+            e.HighDpiMode = HighDpiMode.PerMonitorV2
+        End Sub
     End Class
 End Namespace
