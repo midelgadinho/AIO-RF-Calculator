@@ -22,8 +22,8 @@ It has various calculators designed to help in Radio-Frequency projects.
 
 | Platform | How |
 | --- | --- |
-| Windows | Download the `.exe` from the [Releases](https://github.com/midelgadinho/aio-rf-calculator/releases) tab |
-| Android | Download the `.apk` from the [Releases](https://github.com/midelgadinho/aio-rf-calculator/releases) tab |
+| Windows | Download the `.exe` from the [Releases](https://github.com/midelgadinho/aio-rf-calculator/releases) |
+| Android | Download the `.apk` from the [Releases](https://github.com/midelgadinho/aio-rf-calculator/releases) |
 | Linux | Build and run from the terminal (see below) |
 
 ### Windows
